@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Généalogie Dofus - Arbre Visuel Parfait</title>
+    <style>
+        :root {
+            --bg-color: #525c35; 
+            --card-bg: rgba(0, 0, 0, 0.40);
+            --header-bg: rgba(0, 0, 0, 0.6);
+            --text-color: #ffffff;
+            --accent-yellow: #f1c40f;
+            --accent-blue: #2f80ed;
+            --line-color: #f1c40f;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow-x: hidden;
+        }
+
+        .main-wrapper {
+            width: 100%;
+            max-width: 100%;
+            padding: 15px;
+            box-sizing: border-box;
+        }
+
+        .app-container {
+            width: 100%;
+            background-color: var(--card-bg);
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(6px);
+            box-sizing: border-box;
+        }
+
+        h1 {
+            text-align: center;
+            margin-top: 0;
+            margin-bottom: 15px;
+            color: var(--accent-yellow);
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.8);
+        }
+
+        .btn-species {
+            display: block;
+            width: 100%;
+            padding: 16px;
+            margin: 12px 0;
+            font-size: 18px;
+            font-weight: bold;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            transition: transform 0.1s;
+        }
+        .btn-species:active { transform: scale(0.98); }
+        .btn-dd { background-color: #d35400; }
+        .btn-vk { background-color: #8e44ad; }
+        .btn-ml { background-color: #27ae60; }
+
+        .header-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: var(--header-bg);
+            padding: 8px 12px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+        }
+        .btn-retour {
+            background-color: #444;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        select, .btn-action {
+            width: 100%;
+            padding: 10px;
+            font-size: 15px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            box-sizing: border-box;
+        }
+        select {
+            background-color: rgba(0,0,0,0.5);
+            color: white;
+            border: 1px solid #666;
+        }
+        .btn-action {
+            background-color: var(--accent-blue);
+            color: white;
+            border: none;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        /* ARBRE */
+        .tree-scroll-container {
+            width: 100%;
+            max-height: 550px;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.3);
+            border-radius: 10px;
+            padding: 20px 10px;
+            margin-bottom: 12px;
+            border: 1px solid rgba(255,255,255,0.15);
+            box-sizing: border-box;
+        }
+
+        .tree-node-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+        }
+
+        .parents-row {
+            display: flex;
+            flex-direction: row;
+            justify-content: center;
+            align-items: flex-end;
+            position: relative;
+        }
+
+        .parent-item {
+            position: relative;
+            padding-bottom: 14px;
+        }
+
+        .parent-item.left-parent::after {
+            content: "";
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            right: 0;
+            height: 2px;
+            background-color: var(--line-color);
+        }
+
+        .parent-item.right-parent::after {
+            content: "";
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 50%;
+            height: 2px;
+            background-color: var(--line-color);
+        }
+
+        .child-connector {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .child-connector::before {
+            content: "";
+            width: 2px;
+            height: 14px;
+            background-color: var(--line-color);
+        }
+
+        .mount-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background-color: rgba(0, 0, 0, 0.65);
+            border: 1.5px solid var(--accent-yellow);
+            border-radius: 8px;
+            padding: 4px 6px;
+            min-width: 55px;
+            cursor: pointer;
+            position: relative;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.5);
+            transition: all 0.2s;
+            z-index: 2;
+        }
+
+        .mount-card:hover {
+            transform: translateY(-2px);
+            border-color: #ffffff;
+        }
+
+        .mount-card.checked {
+            opacity: 0.35;
+            filter: grayscale(100%);
+            border-color: #666;
+            background-color: rgba(50,50,50,0.5);
+        }
+
+        .mount-card img {
+            width: 38px;
+            height: 38px;
+            border-radius: 5px;
+            object-fit: cover;
+            background-color: rgba(0,0,0,0.5);
+        }
+
+        .mount-card .mount-name {
+            font-size: 10.5px;
+            font-weight: bold;
+            margin-top: 3px;
+            text-align: center;
+            color: #ffffff;
+            max-width: 70px;
+            word-wrap: break-word;
+            line-height: 1.1;
+        }
+
+        .badge-mult {
+            position: absolute;
+            top: -6px;
+            right: -6px;
+            background-color: #e74c3c;
+            color: white;
+            font-size: 9px;
+            font-weight: bold;
+            padding: 1px 5px;
+            border-radius: 8px;
+            border: 1px solid white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.5);
+            z-index: 5;
+        }
+
+        .resume-box {
+            background-color: rgba(0,0,0,0.4);
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 8px;
+            padding: 10px;
+            max-height: 120px;
+            overflow-y: auto;
+        }
+
+        .resume-item {
+            display: inline-flex;
+            align-items: center;
+            margin-right: 15px;
+            margin-bottom: 6px;
+        }
+        .resume-item img {
+            width: 26px;
+            height: 26px;
+            border-radius: 5px;
+            margin-right: 6px;
+            border: 1px solid var(--accent-yellow);
+        }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+<div class="main-wrapper">
+    <div class="app-container">
+        <!-- ÉCRAN 1 : CHOIX -->
+        <div id="ecran-choix">
+            <h1>Élevage Dofus</h1>
+            <p style="text-align: center; color: #ddd;">Choisissez l'espèce à élever :</p>
+            <button class="btn-species btn-dd" onclick="choisirEspece('Dragodinde')">Dragodinde</button>
+            <button class="btn-species btn-vk" onclick="choisirEspece('Volkorne')">Volkorne</button>
+            <button class="btn-species btn-ml" onclick="choisirEspece('Muldo')">Muldo</button>
+        </div>
+
+        <!-- ÉCRAN 2 : PLAN D'ÉLEVAGE -->
+        <div id="ecran-travail" class="hidden">
+            <div class="header-bar">
+                <span id="titre-espece" style="font-weight: bold; font-size: 15px;"></span>
+                <button class="btn-retour" onclick="retourMenu()">Retour</button>
+            </div>
+
+            <select id="select-monture"></select>
+            <button class="btn-action" onclick="genererArbreVisuel()">Générer l'arbre généalogique</button>
+
+            <!-- ARBRE GRAPHIQUE -->
+            <div class="tree-scroll-container">
+                <div id="arbre-graphique" style="display: flex; justify-content: center; width: max-content; min-width: 100%;">
+                    <div style="color: #aaa; padding: 20px;">Sélectionnez une monture et cliquez sur Générer.</div>
+                </div>
+            </div>
+
+            <div class="resume-box">
+                <div style="color: var(--accent-yellow); font-weight: bold; margin-bottom: 5px;">📊 Pures nécessaires :</div>
+                <div id="texte-resume" style="font-size: 12px; color: #eee;">En attente de génération...</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// ========================================================
+// IMAGES DE CHAQUE ESPÈCE
+// ========================================================
+const IMAGES_DRAGODINDES = {
+    "Amande": "https://i.postimg.cc/RVVhVN70/amande.jpg",
+    "Dorée": "https://i.postimg.cc/HssnsVwb/doree.jpg",
+    "Rousse": "https://i.postimg.cc/jSBSXcGD/rousse.jpg",
+    "Ebene": "https://i.postimg.cc/KvqzKxfM/ebene.jpg",
+    "Indigo": "https://i.postimg.cc/Qx4tBhSG/indigo.jpg",
+    "Pourpre": "https://i.postimg.cc/bwZvkWFy/pourpre.jpg",
+    "Orchidée": "https://i.postimg.cc/138zw2YZ/orchidee.jpg",
+    "Turquoise": "https://i.postimg.cc/SxHxrdwz/turquoise.jpg",
+    "Ivoire": "https://i.postimg.cc/P5CqY9V9/ivoire.jpg",
+    "Emeraude": "https://i.postimg.cc/4NLdKsPL/emeraude.jpg",
+    "Prune": "https://i.postimg.cc/NjK0mSP5/prune.jpg",
+
+    "Amande Dorée": "https://i.postimg.cc/wTTMT7X3/amande-doree.jpg",
+    "Amande Ebene": "https://i.postimg.cc/ZKKnKC8R/amande-ebene.jpg",
+    "Amande Emeraude": "https://i.postimg.cc/7YYhYf3h/amande-emeraude.jpg",
+    "Amande Indigo": "https://i.postimg.cc/VLLvLdqb/amande-indigo.jpg",
+    "Amande Orchidée": "https://i.postimg.cc/9FF0Frdr/amande-orchidee.jpg",
+    "Amande Pourpre": "https://i.postimg.cc/GhhthHFB/amande-pourpre.jpg",
+    "Amande Rousse": "https://i.postimg.cc/GhhthHFT/amande-rousse.jpg",
+    "Amande Ivoire": "https://i.postimg.cc/DwSzLHpR/ivoire-amande.jpg",
+    "Ivoire Amande": "https://i.postimg.cc/DwSzLHpR/ivoire-amande.jpg",
+    "Amande Turquoise": "https://i.postimg.cc/3xzxB1P0/turquoise-amande.jpg",
+    "Turquoise Amande": "https://i.postimg.cc/3xzxB1P0/turquoise-amande.jpg",
+
+    "Dorée Ebene": "https://i.postimg.cc/J4404GNX/doree-ebene.jpg",
+    "Dorée Emeraude": "https://i.postimg.cc/022j2bYm/doree-emeraude.jpg",
+    "Dorée Indigo": "https://i.postimg.cc/fTTyTJcx/doree-indigo.jpg",
+    "Dorée Ivoire": "https://i.postimg.cc/9FF0Frdd/doree-ivoire.jpg",
+    "Dorée Orchidée": "https://i.postimg.cc/nccrcC4Y/doree-orchidee.jpg",
+    "Dorée Pourpre": "https://i.postimg.cc/WbbzbhGw/doree-pourpre.jpg",
+    "Prune Dorée": "https://i.postimg.cc/MKPTcq5c/doree-prune.jpg",
+    "Dorée Prune": "https://i.postimg.cc/MKPTcq5c/doree-prune.jpg",
+    "Dorée Turquoise": "https://i.postimg.cc/vHqB1bh6/doree-turquoise.jpg",
+    "Dorée Rousse": "https://i.postimg.cc/dVgVB6zk/rousse-doree.jpg",
+    "Rousse Dorée": "https://i.postimg.cc/dVgVB6zk/rousse-doree.jpg",
+
+    "Ebene Emeraude": "https://i.postimg.cc/Qx4tBhm1/ebene-emeraude.jpg",
+    "Ebene Indigo": "https://i.postimg.cc/vHqB1bh9/ebene-indigo.jpg",
+    "Ebene Ivoire": "https://i.postimg.cc/sD6XBsm5/ebene-ivoire.jpg",
+    "Ebene Orchidée": "https://i.postimg.cc/J46nyMxx/ebene-orchidee.jpg",
+    "Ebene Pourpre": "https://i.postimg.cc/xTxCkn5R/ebene-pourpre.jpg",
+    "Ebene Rousse": "https://i.postimg.cc/c49HK0hT/ebene-rousse.jpg",
+    "Ebene Turquoise": "https://i.postimg.cc/3JSRyY1n/ebene-turquoise.jpg",
+
+    "Emeraude Indigo": "https://i.postimg.cc/L6CXq2Dx/emeraude-indigo.jpg",
+    "Emeraude Ivoire": "https://i.postimg.cc/X7HJZ4L2/emeraude-ivoire.jpg",
+    "Emeraude Orchidée": "https://i.postimg.cc/4NLdKsP2/emeraude-orchidee.jpg",
+    "Emeraude Pourpre": "https://i.postimg.cc/8PK5FN42/emeraude-pourpre.jpg",
+    "Emeraude Rousse": "https://i.postimg.cc/NjK0mSCd/emeraude-rousse.jpg",
+    "Emeraude Turquoise": "https://i.postimg.cc/4NLdKswC/emeraude-turquoise.jpg",
+
+    "Indigo Ivoire": "https://i.postimg.cc/7Z5L0dtB/indigo-ivoire.jpg",
+    "Indigo Orchidée": "https://i.postimg.cc/wj1BLZ4f/indigo-orchidee.jpg",
+    "Indigo Pourpre": "https://i.postimg.cc/W1d4gCYY/indigo-pourpre.jpg",
+    "Indigo Rousse": "https://i.postimg.cc/dVh0rpNf/indigo-rousse.jpg",
+    "Indigo Turquoise": "https://i.postimg.cc/pLmdz4c7/indigo-turquoise.jpg",
+
+    "Ivoire Orchidée": "https://i.postimg.cc/VkJNnpZ3/ivoire-orchidee.jpg",
+    "Ivoire Rousse": "https://i.postimg.cc/vZ4mfk2J/ivoire-rousse.jpg",
+    "Ivoire Turquoise": "https://i.postimg.cc/CxRKkX6y/ivoire-turquoise.jpg",
+    "Orchidée Rousse": "https://i.postimg.cc/9QDfZKNH/orchidee-rousse.jpg",
+    "Turquoise Orchidée": "https://i.postimg.cc/NjK0mSPt/orchidee-turquoise.jpg",
+    "Orchidée Turquoise": "https://i.postimg.cc/NjK0mSPt/orchidee-turquoise.jpg",
+    "Pourpre Turquoise": "https://i.postimg.cc/pLmdz412/poupre-turquoise.jpg",
+    "Turquoise Pourpre": "https://i.postimg.cc/pLmdz412/poupre-turquoise.jpg",
+    "Ivoire Pourpre": "https://i.postimg.cc/MpnGVNrK/pourpre-ivoire.jpg",
+    "Pourpre Ivoire": "https://i.postimg.cc/MpnGVNrK/pourpre-ivoire.jpg",
+    "Orchidée Pourpre": "https://i.postimg.cc/SxnKC3tQ/pourpre-orchidee.jpg",
+    "Pourpre Orchidée": "https://i.postimg.cc/SxnKC3tQ/pourpre-orchidee.jpg",
+    "Pourpre Rousse": "https://i.postimg.cc/CxRKkX65/pourpre-rousse.jpg",
+
+    "Prune Amande": "https://i.postimg.cc/x1XdMhFq/prune-amande.jpg",
+    "Prune Ebene": "https://i.postimg.cc/vZ4mfkS4/prune-ebene.jpg",
+    "Prune Emeraude": "https://i.postimg.cc/2SgSwGP8/prune-emeraude.jpg",
+    "Prune Indigo": "https://i.postimg.cc/y828Pjw1/prune-indigo.jpg",
+    "Prune Ivoire": "https://i.postimg.cc/fR1RKC6b/prune-ivoire.jpg",
+    "Prune Orchidée": "https://i.postimg.cc/htNtrsHt/prune-orchidee.jpg",
+    "Prune Pourpre": "https://i.postimg.cc/MpgpD5hT/prune-pourpre.jpg",
+    "Prune Rousse": "https://i.postimg.cc/htNtrsHv/prune-rousse.jpg",
+    "Prune Turquoise": "https://i.postimg.cc/Cx9xN7Wd/prune-turquoise.jpg",
+    "Turquoise Rousse": "https://i.postimg.cc/zG4Gj79g/turquoise-rousse.jpg"
+};
+
+const IMAGES_VOLKORNES = {
+    "Amande": "https://i.postimg.cc/c18zPmgt/Amande.png",
+    "Amande Ebene": "https://i.postimg.cc/FzcncrXm/Amande-Ebene.png",
+    "Amande Indigo": "https://i.postimg.cc/7h7Q7Hrw/Amande-Indigo.png",
+    "Amande Ivoire": "https://i.postimg.cc/wMJbJqYz/Amande-Ivoire.png",
+    "Amande Orchidée": "https://i.postimg.cc/nr7w7Ffn/Amande-Orchidee.png",
+    "Amande Pourpre": "https://i.postimg.cc/3rDqzB4k/Amande-Pourpre.png",
+    "Amande Roux": "https://i.postimg.cc/2jBtgwbq/Amande-Roux.png",
+    "Amande Turquoise": "https://i.postimg.cc/dQTfgBkk/Amande-Turquoise.png",
+    "Améthyste": "https://i.postimg.cc/T2WsB9Lt/Amethyste.png",
+    "Améthyste Amande": "https://i.postimg.cc/XNyPt8GC/Amethyste-Amande.png",
+    "Améthyste Doré": "https://i.postimg.cc/Pf8704pD/Amethyste-Dore.png",
+    "Améthyste Ebene": "https://i.postimg.cc/9XqkspRT/Amethyste-Ebene.png",
+    "Améthyste Emeraude": "https://i.postimg.cc/Pf8704p1/Amethyste-Emeraude.png",
+    "Améthyste Indigo": "https://i.postimg.cc/J7BFSqDb/Amethyste-indigo.png",
+    "Améthyste Ivoire": "https://i.postimg.cc/nVQWNkjK/Amethyste-Ivoire.png",
+    "Améthyste Orchidée": "https://i.postimg.cc/RCnY2R67/Amethyste-Orchidee.png",
+    "Améthyste Pourpre": "https://i.postimg.cc/CMf29NBH/Amethyste-Pourpre.png",
+    "Améthyste Prune": "https://i.postimg.cc/c18zPmgc/Amethyste-Prune.png",
+    "Améthyste Roux": "https://i.postimg.cc/Pf8704py/Amethyste-Roux.png",
+    "Améthyste Turquoise": "https://i.postimg.cc/1RNdbHnM/Amethyste-Turquoise.png",
+    "Doré": "https://i.postimg.cc/8PQYG6Mt/Dore.png",
+    "Doré Amande": "https://i.postimg.cc/7PTRjVGs/Dore-Amande.png",
+    "Doré Ebene": "https://i.postimg.cc/mZFnKwzd/Dore-Ebene.png",
+    "Doré Emeraude": "https://i.postimg.cc/y6SG2Pgp/Dore-Emeraude.png",
+    "Doré Indigo": "https://i.postimg.cc/05J4hfMB/Dore-Indigo.png",
+    "Doré Ivoire": "https://i.postimg.cc/qBCFWLhY/Dore-Ivoire.png",
+    "Doré Orchidée": "https://i.postimg.cc/ZYyQXcB2/Dore-Orchidee.png",
+    "Doré Pourpre": "https://i.postimg.cc/ZYyQXcBX/Dore-Pourpre.png",
+    "Doré Prune": "https://i.postimg.cc/L4ZWGTYr/Dore-Prune.png",
+    "Doré Roux": "https://i.postimg.cc/RCnY2R6k/Dore-Roux.png",
+    "Doré Turquoise": "https://i.postimg.cc/YqKP7WY8/Dore-Turquoise.png",
+    "Ebene": "https://i.postimg.cc/8PQYG6MZ/Ebene.png",
+    "Emeraude": "https://i.postimg.cc/QxGzDTcr/Emeraude.png",
+    "Emeraude Ebene": "https://i.postimg.cc/sDdLzh76/Emeraude-Ebene.png",
+    "Emeraude Indigo": "https://i.postimg.cc/YqKP7WYs/Emeraude-Indigo.png",
+    "Emeraude Ivoire": "https://i.postimg.cc/7Y8R420c/Emeraude-Ivoire.png",
+    "Emeraude Orchidée": "https://i.postimg.cc/8PQYG6Mq/Emeraude-Orchidee.png",
+    "Emeraude Pourpre": "https://i.postimg.cc/9F5k27Z6/Emeraude-Pourpre.png",
+    "Emeraude Roux": "https://i.postimg.cc/GhwfRyvw/Emeraude-Roux.png",
+    "Emeraude Turquoise": "https://i.postimg.cc/L6KWS1jF/Emeraude-Turquoise.png",
+    "Indigo": "https://i.postimg.cc/ZKtQmd6Z/Indigo.png",
+    "Indigo Ebene": "https://i.postimg.cc/TYMsxDn6/Indigo-Ebene.png",
+    "Ivoire": "https://i.postimg.cc/5NdrJC80/Ivoire.png",
+    "Ivoire Ebene": "https://i.postimg.cc/tCQcbxFb/Ivoire-Ebene.png",
+    "Ivoire Indigo": "https://i.postimg.cc/X7SPWC9N/Ivoire-Indigo.png",
+    "Ivoire Orchidée": "https://i.postimg.cc/zXZQNgTX/Ivoire-Orchidee.png",
+    "Ivoire Pourpre": "https://i.postimg.cc/QxGzDTcd/Ivoire-Pourpre.png",
+    "Ivoire Turquoise": "https://i.postimg.cc/c4yzWnfJ/Ivoire-Turquoise.png",
+    "Jade": "https://i.postimg.cc/GhF5mmjs/Jade.png",
+    "Jade Amande": "https://i.postimg.cc/9F5k27y0/Jade-Amande.png",
+    "Jade Améthyste": "https://i.postimg.cc/kX3HCbWD/Jade-Amethyste.png",
+    "Jade Doré": "https://i.postimg.cc/jd01T7yL/Jade-Doree.png",
+    "Jade Ebene": "https://i.postimg.cc/3JXcxxZh/Jade-Ebene.png",
+    "Jade Emeraude": "https://i.postimg.cc/J4N2zzQm/Jade-Emeraude.png",
+    "Jade Indigo": "https://i.postimg.cc/xTv411Pn/Jade-Indigo.png",
+    "Jade Ivoire": "https://i.postimg.cc/SN6vxxGN/Jade-Ivoire.png",
+    "Jade Orchidée": "https://i.postimg.cc/4N6Sxx1X/Jade-Orchidee.png",
+    "Jade Pourpre": "https://i.postimg.cc/DyrMwwcw/Jade-Pourpre.png",
+    "Jade Prune": "https://i.postimg.cc/hPL5tt0G/Jade-Prune.png",
+    "Jade Roux": "https://i.postimg.cc/tC3M44z7/Jade-Roux.png",
+    "Jade Rubis": "https://i.postimg.cc/sDYNggJx/Jade-Rubis.png",
+    "Jade Saphir": "https://i.postimg.cc/J4N2zzQG/Jade-Saphir.png",
+    "Jade Turquoise": "https://i.postimg.cc/02YByyCK/Jade-Turquoise.png",
+    "Orchidée": "https://i.postimg.cc/PrWR55MZ/Orchidee.png",
+    "Orchidée Ebene": "https://i.postimg.cc/RV7DZZTH/Orchidee-Ebene.png",
+    "Orchidée Indigo": "https://i.postimg.cc/65rmpphZ/Orchidee-Indigo.png",
+    "Pourpre": "https://i.postimg.cc/PrWR55MW/pourpre.png",
+    "Pourpre Ebene": "https://i.postimg.cc/FsyBHHx3/Pourpre-Ebene.png",
+    "Pourpre Indigo": "https://i.postimg.cc/CLGQxx4b/Pourpre-Indigo.png",
+    "Pourpre Orchidée": "https://i.postimg.cc/Nf6zjjx7/Pourpre-Orchidee.png",
+    "Prune": "https://i.postimg.cc/52fkYWP5/Prune.png",
+    "Prune Amande": "https://i.postimg.cc/PrWR55MM/Prune-Amande.png",
+    "Prune Ebene": "https://i.postimg.cc/VLqVkkFW/Prune-Ebene.png",
+    "Prune Emeraude": "https://i.postimg.cc/KvPH885f/Prune-Emeraude.png",
+    "Prune Indigo": "https://i.postimg.cc/TYV433cQ/Prune-Indigo.png",
+    "Prune Ivoire": "https://i.postimg.cc/9QcNRHx7/Prune-Ivoire.png",
+    "Prune Orchidée": "https://i.postimg.cc/2SCXbNHW/Prune-Orchidee.png",
+    "Prune Pourpre": "https://i.postimg.cc/mgT6zWdM/Prune-Pourpre.png",
+    "Prune Roux": "https://i.postimg.cc/Qdjn9Z6p/Prune-Roux.png",
+    "Prune Turquoise": "https://i.postimg.cc/pLP1hM0f/Prune-Turquoise.png",
+    "Roux": "https://i.postimg.cc/RZvb6xPX/Roux.png",
+    "Roux Ebene": "https://i.postimg.cc/GmbS8nMJ/Roux-Ebene.png",
+    "Roux Indigo": "https://i.postimg.cc/cLd5gGDB/Roux-Indigo.png",
+    "Roux Ivoire": "https://i.postimg.cc/7ZqQGrBV/Roux-Ivoire.png",
+    "Roux Orchidée": "https://i.postimg.cc/K8mskh95/Roux-Orchidee.png",
+    "Roux Turquoise": "https://i.postimg.cc/zGqPbYdp/Roux-Turquoise.png",
+    "Rubis": "https://i.postimg.cc/g24t3t57/Rubis.png",
+    "Rubis Amande": "https://i.postimg.cc/mgT6zWdd/Rubis-Amande.png",
+    "Rubis Améthyste": "https://i.postimg.cc/jSRkwY8M/Rubis-Amethyste.png",
+    "Rubis Doré": "https://i.postimg.cc/dVJSkcWN/Rubis-Doree.png",
+    "Rubis Ebene": "https://i.postimg.cc/Sxmt2bZ5/Rubis-Ebene.png",
+    "Rubis Emeraude": "https://i.postimg.cc/NjQP9vNn/Rubis-Emeraude.png",
+    "Rubis Indigo": "https://i.postimg.cc/zGqPbYd6/Rubis-Indigo.png",
+    "Rubis Ivoire": "https://i.postimg.cc/fRMgtQH6/Rubis-Ivoire.png",
+    "Rubis Orchidée": "https://i.postimg.cc/Qdjn9Z62/Rubis-Orchidee.png",
+    "Rubis Pourpre": "https://i.postimg.cc/Cxw6BpPy/Rubis-Pourpre.png",
+    "Rubis Prune": "https://i.postimg.cc/6pB12xjJ/Rubis-Prune.png",
+    "Rubis Roux": "https://i.postimg.cc/BnJwLfY3/Rubis-Roux.png",
+    "Rubis Saphir": "https://i.postimg.cc/JzKYjYgd/Rubis-Saphir.png",
+    "Rubis Turquoise": "https://i.postimg.cc/sgKH5H8N/Rubis-Turquoise.png",
+    "Saphir": "https://i.postimg.cc/jSv3y3mx/Saphir.png",
+    "Saphir Amande": "https://i.postimg.cc/7ZXtStcc/Saphir-Amande.png",
+    "Saphir Améthyste": "https://i.postimg.cc/NjbCRCVZ/Saphir-Amethyste.png",
+    "Saphir Ebene": "https://i.postimg.cc/9Q1gygS6/Saphir-Ebene.png",
+    "Saphir Emeraude": "https://i.postimg.cc/JzKYjYg9/Saphir-Emeraude.png",
+    "Saphir Indigo": "https://i.postimg.cc/x1gpLphD/Saphir-Indigo.png",
+    "Saphir Ivoire": "https://i.postimg.cc/mgVp7pJW/Saphir-Ivoire.png",
+    "Saphir Orchidée": "https://i.postimg.cc/y8np0ptK/Saphir-Orchidee.png",
+    "Saphir Pourpre": "https://i.postimg.cc/L8vQjQwp/Saphir-Pourpre.png",
+    "Saphir Prune": "https://i.postimg.cc/Vk4ZXZp1/Saphir-Prune.png",
+    "Saphir Roux": "https://i.postimg.cc/nhTSqSgp/Saphir-Roux.png",
+    "Saphir Turquoise": "https://i.postimg.cc/T3QNnNFR/Saphir-Turquoise.png",
+    "Saphir Doré": "https://i.postimg.cc/mgVp7pJZ/Saphire-Doree.png",
+    "Turquoise": "https://i.postimg.cc/Dw5p1pH0/Turquoise.png",
+    "Turquoise Ebene": "https://i.postimg.cc/CxJrbrXL/Turquoise-Ebene.png",
+    "Turquoise Indigo": "https://i.postimg.cc/qvQD2DS7/Turquoise-Indigo.png",
+    "Turquoise Orchidée": "https://i.postimg.cc/qvQD2DSR/Turquoise-Orchidee.png",
+    "Turquoise Pourpre": "https://i.postimg.cc/Mpt313Nv/Turquoise-Pourpre.png"
+};
+
+const IMAGES_MULDOS = {
+    "Aigue-Marine": "https://i.postimg.cc/x1qpy323/aigue-marine.png",
+    "Aigue-Marine Amande": "https://i.postimg.cc/bwdVH9hT/aigue-marine-amande.png",
+    "Aigue-Marine Doré": "https://i.postimg.cc/YCjDfzHn/aigue-marine-dore.png",
+    "Aigue-Marine Ebene": "https://i.postimg.cc/Gm9gJxCq/aigue-marine-ebene.png",
+    "Aigue-Marine Emeraude": "https://i.postimg.cc/t4fSrnqh/aigue-marine-emeraude.png",
+    "Aigue-Marine Indigo": "https://i.postimg.cc/3x6SL08j/aigue-marine-indigo.png",
+    "Aigue-Marine Ivoire": "https://i.postimg.cc/6pSjH4WL/aigue-marine-ivoire.png",
+    "Aigue-Marine Orchidée": "https://i.postimg.cc/kgZ1jRJc/aigue-marine-orchidee.png",
+    "Aigue-Marine Pourpre": "https://i.postimg.cc/W1KW9qNX/aigue-marine-pourpre.png",
+    "Aigue-Marine Prune": "https://i.postimg.cc/T3S7k5dt/aigue-marine-prune.png",
+    "Aigue-Marine Roux": "https://i.postimg.cc/mgqXd1Ld/aigue-marine-roux.png",
+    "Aigue-Marine Turquoise": "https://i.postimg.cc/jS9g8nxg/aigue-marine-turquoise.png",
+    "Amande": "https://i.postimg.cc/CxtPvnhr/amande.png",
+    "Ebene Amande": "https://i.postimg.cc/FzcncrXm/Amande-Ebene.png",
+    "Amande Ebene": "https://i.postimg.cc/FzcncrXm/Amande-Ebene.png",
+    "Amande Emeraude": "https://i.postimg.cc/kgZ1jRJh/amande-emeraude.png",
+    "Indigo Amande": "https://i.postimg.cc/7h7Q7Hrw/Amande-Indigo.png",
+    "Amande Indigo": "https://i.postimg.cc/7h7Q7Hrw/Amande-Indigo.png",
+    "Amande Ivoire": "https://i.postimg.cc/QdP46K8z/amande-ivoire.png",
+    "Ivoire Amande": "https://i.postimg.cc/QdP46K8z/amande-ivoire.png",
+    "Pourpre Amande": "https://i.postimg.cc/3rDqzB4k/Amande-Pourpre.png",
+    "Amande Pourpre": "https://i.postimg.cc/3rDqzB4k/Amande-Pourpre.png",
+    "Roux Amande": "https://i.postimg.cc/2jBtgwbq/Amande-Roux.png",
+    "Amande Roux": "https://i.postimg.cc/2jBtgwbq/Amande-Roux.png",
+    "Turquoise Amande": "https://i.postimg.cc/dQTfgBkk/Amande-Turquoise.png",
+    "Amande Turquoise": "https://i.postimg.cc/dQTfgBkk/Amande-Turquoise.png",
+    "Ambre": "https://i.postimg.cc/T3S7k5dS/ambre.png",
+    "Ambre Aigue-Marine": "https://i.postimg.cc/kgZ1jRJz/ambre-aigue-marine.png",
+    "Ambre Amande": "https://i.postimg.cc/DwDjC4vt/ambre-amande.png",
+    "Ambre Azur": "https://i.postimg.cc/GmN7MTLW/ambre-azur.png",
+    "Ambre Corail": "https://i.postimg.cc/YCVnXL2K/ambre-corail.png",
+    "Ambre Ebene": "https://i.postimg.cc/kgZ1jRMd/ambre-ebene.png",
+    "Ambre Emeraude": "https://i.postimg.cc/mgqXd1Zs/ambre-emeraude.png",
+    "Ambre Indigo": "https://i.postimg.cc/wjPfWRxH/ambre-indigo.png",
+    "Ambre Ivoire": "https://i.postimg.cc/fRF2HSWM/ambre-ivoire.png",
+    "Ambre Orchidée": "https://i.postimg.cc/P5c36vft/ambre-orchidee.png",
+    "Ambre Pourpre": "https://i.postimg.cc/rwbnhRyV/ambre-pourpre.png",
+    "Ambre Prune": "https://i.postimg.cc/MGQsgZHg/ambre-prune.png",
+    "Ambre Roux": "https://i.postimg.cc/3wvLzrWM/ambre-roux.png",
+    "Ambre Turquoise": "https://i.postimg.cc/yNZf26Wz/ambre-turquoise.png",
+    "Azur": "https://i.postimg.cc/JhkTS7t8/azur.png",
+    "Azur Aigue-Marine": "https://i.postimg.cc/QMT6vNV3/azur-aigue-marine.png",
+    "Azur Amande": "https://i.postimg.cc/QMT6vNVX/azur-amande.png",
+    "Azur Doré": "https://i.postimg.cc/JhkTS7tr/azur-dore.png",
+    "Azur Ebene": "https://i.postimg.cc/0Nwth5r5/azur-ebene.png",
+    "Azur Emeraude": "https://i.postimg.cc/ZqdfXY0q/azur-emeraude.png",
+    "Azur Indigo": "https://i.postimg.cc/VNC72s5k/azur-indigo.png",
+    "Azur Ivoire": "https://i.postimg.cc/DzXCRfmZ/azur-ivoire.png",
+    "Azur Orchidée": "https://i.postimg.cc/jj78BqCJ/azur-orchidee.png",
+    "Azur Pourpre": "https://i.postimg.cc/wBmWnx3N/azur-pourpre.png",
+    "Azur Prune": "https://i.postimg.cc/63xHKsGq/azur-prune.png",
+    "Azur Roux": "https://i.postimg.cc/0Q1tvgJr/azur-roux.png",
+    "Azur Turquoise": "https://i.postimg.cc/LXFySdZJ/azur-turquoise.png",
+    "Corail": "https://i.postimg.cc/RFxPmrn3/corail.png",
+    "Corail Aigue-Marine": "https://i.postimg.cc/Hx1SmG78/corail-aigue-marine.png",
+    "Corail Amande": "https://i.postimg.cc/Kzh9bXgk/corail-amande.png",
+    "Corail Azur": "https://i.postimg.cc/DZ3ChVbb/corail-azur.png",
+    "Corail Doré": "https://i.postimg.cc/QtZ6DLWT/corail-dore.png",
+    "Corail Ebene": "https://i.postimg.cc/4dR8GCh6/corail-ebene.png",
+    "Corail Emeraude": "https://i.postimg.cc/26NHYpBn/corail-emeraude.png",
+    "Corail Indigo": "https://i.postimg.cc/3RQLhMDg/corail-indigo.png",
+    "Corail Ivoire": "https://i.postimg.cc/85gyG8rd/corail-ivoire.png",
+    "Corail Orchidée": "https://i.postimg.cc/Kzh9bXgr/corail-orchidee.png",
+    "Corail Pourpre": "https://i.postimg.cc/wvYWzKsQ/corail-pourpre.png",
+    "Corail Prune": "https://i.postimg.cc/Twvkx8W0/corail-prune.png",
+    "Corail Roux": "https://i.postimg.cc/XJ62WMyQ/corail-roux.png",
+    "Corail Turquoise": "https://i.postimg.cc/3RQLhMDt/corail-turquoise.png",
+    "Doré": "https://i.postimg.cc/fLQHs402/dore.png",
+    "Doré Amande": "https://i.postimg.cc/XJ62WMy2/dore-amande.png",
+    "Doré Ebene": "https://i.postimg.cc/pTM0vNn6/dore-ebene.png",
+    "Doré Emeraude": "https://i.postimg.cc/d1cWFMTX/dore-emeraude.png",
+    "Doré Indigo": "https://i.postimg.cc/sXCnzFZb/dore-indigo.png",
+    "Doré Ivoire": "https://i.postimg.cc/3RjtJLg1/dore-ivoire.png",
+    "Doré Orchidée": "https://i.postimg.cc/mD3m2dQ8/dore-orchidee.png",
+    "Doré Pourpre": "https://i.postimg.cc/ZRPwKfrw/dore-pourpre.png",
+    "Ebene": "https://i.postimg.cc/cH7F4DQ5/ebene.png",
+    "Ebene Emeraude": "https://i.postimg.cc/26d08H4J/ebene-emeraude.png",
+    "Ebene Indigo": "https://i.postimg.cc/qRc1Mm8S/ebene-indigo.png",
+    "Ebene Ivoire": "https://i.postimg.cc/ZRPwKfrX/ebene-ivoire.png",
+    "Ebene Orchidée": "https://i.postimg.cc/Hx06sSwG/ebene-orchidee.png",
+    "Ebene Pourpre": "https://i.postimg.cc/63VM5HrN/ebene-pourpre.png",
+    "Emeraude": "https://i.postimg.cc/G2PXhMFC/emeraude.png",
+    "Indigo": "https://i.postimg.cc/rmGfFh1T/indigo.png",
+    "Indigo Emeraude": "https://i.postimg.cc/ZRPwKf8J/indigo-emeraude.png",
+    "Indigo Ivoire": "https://i.postimg.cc/9MPLFxdm/indigo-ivoire.png",
+    "Indigo Orchidée": "https://i.postimg.cc/LXkx6yt4/indigo-orchidee.png",
+    "Indigo Pourpre": "https://i.postimg.cc/rmGfFh1w/indigo-pourpre.png",
+    "Ivoire": "https://i.postimg.cc/W3m5b9Gz/ivoire.png",
+    "Ivoire Emeraude": "https://i.postimg.cc/fL78THcL/ivoire-emeraude.png",
+    "Orchidée": "https://i.postimg.cc/0j8c6pnq/orchidee.png",
+    "Orchidée Emeraude": "https://i.postimg.cc/rs8QdSjq/orchidee-emeraude.png",
+    "Orchidée Ivoire": "https://i.postimg.cc/tJX21hkq/orchidee-ivoire.png",
+    "Orchidée Pourpre": "https://i.postimg.cc/j2sZWzcs/orchidee-pourpre.png",
+    "Pourpre": "https://i.postimg.cc/RhMX3cd0/pourpre.png",
+    "Pourpre Emeraude": "https://i.postimg.cc/rs8QdSjs/pourpre-emeraude.png",
+    "Pourpre Ivoire": "https://i.postimg.cc/mkb8cQjh/pourpre-ivoire.png",
+    "Prune": "https://i.postimg.cc/brz3GQgG/prune.png",
+    "Prune Doré": "https://i.postimg.cc/L5HNqzDZ/prune-dore.png",
+    "Prune Ebene": "https://i.postimg.cc/SRyDXWdM/prune-ebene.png",
+    "Prune Emeraude": "https://i.postimg.cc/zvJ0Ln7n/prune-emeraude.png",
+    "Prune Indigo": "https://i.postimg.cc/gjYNwvsy/prune-indigo.png",
+    "Prune Ivoire": "https://i.postimg.cc/brz3GQgH/prune-ivoire.png",
+    "Prune Orchidée": "https://i.postimg.cc/gjYNwvsH/prune-orchidee.png",
+    "Prune Pourpre": "https://i.postimg.cc/tJ2DFYv6/prune-pourpre.png",
+    "Prune Roux": "https://i.postimg.cc/NFpbR5Cr/prune-roux.png",
+    "Prune Turquoise": "https://i.postimg.cc/j2ZvyL3y/prune-turquoise.png",
+    "Roux": "https://i.postimg.cc/8ctwLjXR/roux.png",
+    "Roux Doré": "https://i.postimg.cc/mk8V7tpS/roux-dore.png",
+    "Roux Ebene": "https://i.postimg.cc/BbMN2X7B/roux-ebene.png",
+    "Roux Emeraude": "https://i.postimg.cc/GtqzvHgK/roux-emeraude.png",
+    "Roux Indigo": "https://i.postimg.cc/GtqzvHgz/roux-indigo.png",
+    "Roux Ivoire": "https://i.postimg.cc/HnB3bVvh/roux-ivoire.png",
+    "Roux Orchidée": "https://i.postimg.cc/KjJQtRpW/roux-orchidee.png",
+    "Roux Pourpre": "https://i.postimg.cc/0jcZ7bX3/roux-pourpre.png",
+    "Turquoise": "https://i.postimg.cc/5ynp86KT/turquoise.png",
+    "Turquoise Doré": "https://i.postimg.cc/XqQx9pD6/turquoise-dore.png",
+    "Turquoise Ebene": "https://i.postimg.cc/VsRKxVsL/turquoise-ebene.png",
+    "Turquoise Emeraude": "https://i.postimg.cc/fWK8GrWW/turquoise-emeraude.png",
+    "Turquoise Indigo": "https://i.postimg.cc/T29tz42w/turquoise-indigo.png",
+    "Turquoise Ivoire": "https://i.postimg.cc/sfcTkNf1/turquoise-ivoire.png",
+    "Turquoise Orchidée": "https://i.postimg.cc/c1mFpb1r/turquoise-orchidee.png",
+    "Turquoise Pourpre": "https://i.postimg.cc/G3QXW534/turquoise-pourpre.png",
+    "Turquoise Roux": "https://i.postimg.cc/pVZsw6Vn/turquoise-roux.png"
+};
+
+const IMAGE_PAR_DEFAUT = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='38' height='38' viewBox='0 0 24 24' fill='%23f1c40f'><rect width='24' height='24' rx='4'/></svg>";
+
+function getMountImage(nom) {
+    if (especeActuelle === "Dragodinde") return IMAGES_DRAGODINDES[nom] || IMAGE_PAR_DEFAUT;
+    if (especeActuelle === "Volkorne") return IMAGES_VOLKORNES[nom] || IMAGE_PAR_DEFAUT;
+    if (especeActuelle === "Muldo") return IMAGES_MULDOS[nom] || IMAGE_PAR_DEFAUT;
+    return IMAGE_PAR_DEFAUT;
+}
+
+// CROISEMENTS DE CHAQUE ESPÈCE
+const CROISEMENTS_DRAGODINDES = {
+    "Amande Dorée": ["Amande", "Dorée"], "Amande Rousse": ["Amande", "Rousse"], "Dorée Rousse": ["Dorée", "Rousse"],
+    "Ebene": ["Amande Dorée", "Dorée Rousse"], "Indigo": ["Amande Dorée", "Amande Rousse"],
+    "Ebene Rousse": ["Ebene", "Rousse"], "Amande Ebene": ["Amande", "Ebene"], "Amande Indigo": ["Amande", "Indigo"],
+    "Dorée Ebene": ["Dorée", "Ebene"], "Dorée Indigo": ["Dorée", "Indigo"], "Ebene Indigo": ["Ebene", "Indigo"],
+    "Indigo Rousse": ["Indigo", "Rousse"], "Pourpre": ["Amande Rousse", "Ebene Indigo"], "Orchidée": ["Dorée Rousse", "Ebene Indigo"],
+    "Amande Orchidée": ["Amande", "Orchidée"], "Amande Pourpre": ["Amande", "Pourpre"], "Dorée Orchidée": ["Dorée", "Orchidée"],
+    "Dorée Pourpre": ["Dorée", "Pourpre"], "Ebene Orchidée": ["Ebene", "Orchidée"], "Ebene Pourpre": ["Ebene", "Pourpre"],
+    "Indigo Orchidée": ["Indigo", "Orchidée"], "Indigo Pourpre": ["Indigo", "Pourpre"], "Orchidée Rousse": ["Orchidée", "Rousse"],
+    "Pourpre Rousse": ["Pourpre", "Rousse"], "Orchidée Pourpre": ["Orchidée", "Pourpre"],
+    "Turquoise": ["Ebene Orchidée", "Orchidée Pourpre"], "Ivoire": ["Indigo Pourpre", "Orchidée Pourpre"],
+    "Ebene Ivoire": ["Ebene", "Ivoire"], "Ivoire Rousse": ["Ivoire", "Rousse"], "Amande Ivoire": ["Amande", "Ivoire"],
+    "Amande Turquoise": ["Amande", "Turquoise"], "Dorée Ivoire": ["Dorée", "Ivoire"], "Dorée Turquoise": ["Dorée", "Turquoise"],
+    "Ebene Turquoise": ["Ebene", "Turquoise"], "Indigo Ivoire": ["Indigo", "Ivoire"], "Indigo Turquoise": ["Indigo", "Turquoise"],
+    "Ivoire Turquoise": ["Ivoire", "Turquoise"], "Ivoire Orchidée": ["Ivoire", "Orchidée"], "Ivoire Pourpre": ["Ivoire", "Pourpre"],
+    "Turquoise Rousse": ["Turquoise", "Rousse"], "Turquoise Orchidée": ["Turquoise", "Orchidée"], "Turquoise Pourpre": ["Turquoise", "Pourpre"],
+    "Emeraude": ["Ivoire Turquoise", "Ivoire Pourpre"], "Prune": ["Ivoire Turquoise", "Turquoise Orchidée"],
+    "Amande Emeraude": ["Amande", "Emeraude"], "Dorée Emeraude": ["Dorée", "Emeraude"], "Ebene Emeraude": ["Ebene", "Emeraude"],
+    "Emeraude Indigo": ["Emeraude", "Indigo"], "Emeraude Ivoire": ["Emeraude", "Ivoire"], "Emeraude Rousse": ["Emeraude", "Rousse"],
+    "Emeraude Turquoise": ["Emeraude", "Turquoise"], "Emeraude Orchidée": ["Emeraude", "Orchidée"], "Emeraude Pourpre": ["Emeraude", "Pourpre"],
+    "Prune Amande": ["Prune", "Amande"], "Prune Dorée": ["Prune", "Dorée"], "Prune Ebene": ["Prune", "Ebene"],
+    "Prune Emeraude": ["Prune", "Emeraude"], "Prune Indigo": ["Prune", "Indigo"], "Prune Ivoire": ["Prune", "Ivoire"],
+    "Prune Rousse": ["Prune", "Rousse"], "Prune Turquoise": ["Prune", "Turquoise"], "Prune Orchidée": ["Prune", "Orchidée"],
+    "Prune Pourpre": ["Prune", "Pourpre"]
+};
+
+const CROISEMENTS_VOLKORNES = {
+    "Pourpre Orchidée": ["Pourpre", "Orchidée"], "Pourpre Indigo": ["Pourpre", "Indigo"], "Pourpre Ebene": ["Pourpre", "Ebene"],
+    "Orchidée Indigo": ["Orchidée", "Indigo"], "Orchidée Ebene": ["Orchidée", "Ebene"], "Indigo Ebene": ["Indigo", "Ebene"],
+    "Roux": ["Pourpre Orchidée", "Pourpre Indigo"], "Amande": ["Pourpre Ebene", "Orchidée Ebene"],
+    "Ivoire": ["Pourpre Indigo", "Indigo Ebene"], "Turquoise": ["Pourpre Orchidée", "Orchidée Ebene"],
+    "Amande Pourpre": ["Amande", "Pourpre"], "Amande Indigo": ["Amande", "Indigo"], "Amande Ebene": ["Amande", "Ebene"],
+    "Amande Roux": ["Amande", "Roux"], "Amande Ivoire": ["Amande", "Ivoire"], "Amande Turquoise": ["Amande", "Turquoise"],
+    "Roux Pourpre": ["Roux", "Pourpre"], "Roux Orchidée": ["Roux", "Orchidée"], "Roux Indigo": ["Roux", "Indigo"],
+    "Roux Ebene": ["Roux", "Ebene"], "Roux Ivoire": ["Roux", "Ivoire"], "Roux Turquoise": ["Roux", "Turquoise"],
+    "Ivoire Pourpre": ["Ivoire", "Pourpre"], "Ivoire Orchidée": ["Ivoire", "Orchidée"], "Ivoire Indigo": ["Ivoire", "Indigo"],
+    "Ivoire Ebene": ["Ivoire", "Ebene"], "Ivoire Turquoise": ["Ivoire", "Turquoise"], "Turquoise Pourpre": ["Turquoise", "Pourpre"],
+    "Turquoise Orchidée": ["Turquoise", "Orchidée"], "Turquoise Indigo": ["Turquoise", "Indigo"], "Turquoise Ebene": ["Turquoise", "Ebene"],
+    "Prune": ["Amande Pourpre", "Amande Roux"], "Emeraude": ["Ivoire Orchidée", "Ivoire Turquoise"],
+    "Prune Pourpre": ["Prune", "Pourpre"], "Prune Orchidée": ["Prune", "Orchidée"], "Prune Indigo": ["Prune", "Indigo"],
+    "Prune Ebene": ["Prune", "Ebene"], "Prune Amande": ["Prune", "Amande"], "Prune Turquoise": ["Prune", "Turquoise"],
+    "Prune Emeraude": ["Prune", "Emeraude"], "Emeraude Pourpre": ["Emeraude", "Pourpre"], "Emeraude Orchidée": ["Emeraude", "Orchidée"],
+    "Emeraude Indigo": ["Emeraude", "Indigo"], "Emeraude Ebene": ["Emeraude", "Ebene"], "Emeraude Roux": ["Emeraude", "Roux"],
+    "Emeraude Ivoire": ["Emeraude", "Ivoire"], "Emeraude Turquoise": ["Emeraude", "Turquoise"], "Emeraude Amande": ["Emeraude", "Amande"],
+    "Prune Roux": ["Prune", "Roux"], "Prune Ivoire": ["Prune", "Ivoire"], "Doré": ["Prune Pourpre", "Emeraude Roux"],
+    "Doré Pourpre": ["Doré", "Pourpre"], "Doré Orchidée": ["Doré", "Orchidée"], "Doré Indigo": ["Doré", "Indigo"],
+    "Doré Ebene": ["Doré", "Ebene"], "Doré Roux": ["Doré", "Roux"], "Doré Amande": ["Doré", "Amande"],
+    "Doré Ivoire": ["Doré", "Ivoire"], "Doré Turquoise": ["Doré", "Turquoise"], "Doré Prune": ["Doré", "Prune"],
+    "Doré Emeraude": ["Doré", "Emeraude"], "Jade": ["Prune Emeraude", "Doré Pourpre"], "Rubis": ["Pourpre Emeraude", "Doré Orchidée"],
+    "Saphir": ["Prune Emeraude", "Doré Indigo"], "Améthyste": ["Prune Emeraude", "Doré Ebene"], "Jade Pourpre": ["Jade", "Pourpre"],
+    "Jade Orchidée": ["Jade", "Orchidée"], "Jade Indigo": ["Jade", "Indigo"], "Jade Ebene": ["Jade", "Ebene"],
+    "Jade Amande": ["Jade", "Amande"], "Jade Roux": ["Jade", "Roux"], "Jade Ivoire": ["Jade", "Ivoire"],
+    "Jade Turquoise": ["Jade", "Turquoise"], "Jade Prune": ["Jade", "Prune"], "Jade Emeraude": ["Jade", "Emeraude"],
+    "Jade Doré": ["Jade", "Doré"], "Jade Rubis": ["Jade", "Rubis"], "Jade Saphir": ["Jade", "Saphir"],
+    "Jade Améthyste": ["Jade", "Améthyste"], "Rubis Pourpre": ["Rubis", "Pourpre"], "Rubis Orchidée": ["Rubis", "Orchidée"],
+    "Rubis Indigo": ["Rubis", "Indigo"], "Rubis Ebene": ["Rubis", "Ebene"], "Rubis Amande": ["Rubis", "Amande"],
+    "Rubis Roux": ["Rubis", "Roux"], "Rubis Ivoire": ["Rubis", "Ivoire"], "Rubis Turquoise": ["Rubis", "Turquoise"],
+    "Rubis Prune": ["Rubis", "Prune"], "Rubis Emeraude": ["Rubis", "Emeraude"], "Rubis Doré": ["Rubis", "Doré"],
+    "Saphir Pourpre": ["Saphir", "Pourpre"], "Saphir Orchidée": ["Saphir", "Orchidée"], "Saphir Indigo": ["Saphir", "Indigo"],
+    "Saphir Ebene": ["Saphir", "Ebene"], "Saphir Amande": ["Saphir", "Amande"], "Saphir Roux": ["Saphir", "Roux"],
+    "Saphir Ivoire": ["Saphir", "Ivoire"], "Saphir Turquoise": ["Saphir", "Turquoise"], "Saphir Prune": ["Saphir", "Prune"],
+    "Saphir Emeraude": ["Saphir", "Emeraude"], "Saphir Doré": ["Saphir", "Doré"], "Saphir Améthyste": ["Saphir", "Améthyste"],
+    "Améthyste Pourpre": ["Améthyste", "Pourpre"], "Améthyste Orchidée": ["Améthyste", "Orchidée"], "Améthyste Indigo": ["Améthyste", "Indigo"],
+    "Améthyste Ebene": ["Améthyste", "Ebene"], "Améthyste Amande": ["Améthyste", "Amande"], "Améthyste Roux": ["Améthyste", "Roux"],
+    "Améthyste Ivoire": ["Améthyste", "Ivoire"], "Améthyste Turquoise": ["Améthyste", "Turquoise"], "Améthyste Prune": ["Améthyste", "Prune"],
+    "Améthyste Emeraude": ["Améthyste", "Emeraude"], "Améthyste Doré": ["Améthyste", "Doré"], "Rubis Saphir": ["Rubis", "Saphir"],
+    "Rubis Améthyste": ["Rubis", "Améthyste"]
+};
+
+const CROISEMENTS_MULDOS = {
+    "Doré Pourpre": ["Doré", "Pourpre"], "Indigo Pourpre": ["Indigo", "Pourpre"], "Ebene Pourpre": ["Ebene", "Pourpre"],
+    "Orchidée Pourpre": ["Orchidée", "Pourpre"], "Doré Orchidée": ["Doré", "Orchidée"], "Indigo Orchidée": ["Indigo", "Orchidée"],
+    "Ebene Orchidée": ["Ebene", "Orchidée"], "Doré Indigo": ["Doré", "Indigo"], "Ebene Indigo": ["Ebene", "Indigo"],
+    "Doré Ebene": ["Doré", "Ebene"], "Roux": ["Doré Pourpre", "Doré Orchidée"], "Amande": ["Indigo Pourpre", "Ebene Orchidée"],
+    "Roux Pourpre": ["Roux", "Pourpre"], "Roux Orchidée": ["Roux", "Orchidée"], "Roux Indigo": ["Roux", "Indigo"],
+    "Roux Ebene": ["Roux", "Ebene"], "Roux Doré": ["Roux", "Doré"], "Roux Amande": ["Roux", "Amande"],
+    "Pourpre Amande": ["Pourpre", "Amande"], "Orchidée Amande": ["Orchidée", "Amande"], "Indigo Amande": ["Indigo", "Amande"],
+    "Ebene Amande": ["Ebene", "Amande"], "Doré Amande": ["Doré", "Amande"], "Ivoire": ["Roux Doré", "Ebene Amande"],
+    "Turquoise": ["Roux Ebene", "Doré Amande"], "Pourpre Ivoire": ["Pourpre", "Ivoire"], "Orchidée Ivoire": ["Orchidée", "Ivoire"],
+    "Indigo Ivoire": ["Indigo", "Ivoire"], "Ebene Ivoire": ["Ebene", "Ivoire"], "Doré Ivoire": ["Doré", "Ivoire"],
+    "Roux Ivoire": ["Roux", "Ivoire"], "Amande Ivoire": ["Amande", "Ivoire"], "Turquoise Ivoire": ["Turquoise", "Ivoire"],
+    "Turquoise Pourpre": ["Turquoise", "Pourpre"], "Turquoise Indigo": ["Turquoise", "Indigo"], "Turquoise Ebene": ["Turquoise", "Ebene"],
+    "Turquoise Roux": ["Turquoise", "Roux"], "Turquoise Amande": ["Turquoise", "Amande"], "Turquoise Doré": ["Turquoise", "Doré"],
+    "Turquoise Orchidée": ["Turquoise", "Orchidée"], "Prune": ["Ebene Ivoire", "Turquoise Pourpre"], "Emeraude": ["Turquoise Ivoire", "Turquoise Doré"],
+    "Prune Pourpre": ["Prune", "Pourpre"], "Prune Orchidée": ["Prune", "Orchidée"], "Prune Indigo": ["Prune", "Indigo"],
+    "Prune Ebene": ["Prune", "Ebene"], "Prune Doré": ["Prune", "Doré"], "Prune Roux": ["Prune", "Roux"],
+    "Prune Amande": ["Prune", "Amande"], "Prune Ivoire": ["Prune", "Ivoire"], "Prune Turquoise": ["Prune", "Turquoise"],
+    "Prune Emeraude": ["Prune", "Emeraude"], "Orchidée Emeraude": ["Orchidée", "Emeraude"], "Indigo Emeraude": ["Indigo", "Emeraude"],
+    "Ebene Emeraude": ["Ebene", "Emeraude"], "Doré Emeraude": ["Doré", "Emeraude"], "Roux Emeraude": ["Roux", "Emeraude"],
+    "Amande Emeraude": ["Amande", "Emeraude"], "Ivoire Emeraude": ["Ivoire", "Emeraude"], "Turquoise Emeraude": ["Turquoise", "Emeraude"],
+    "Pourpre Emeraude": ["Pourpre", "Emeraude"], "Ambre": ["Pourpre Emeraude", "Roux Emeraude"], "Corail": ["Prune Pourpre", "Prune Roux"],
+    "Azur": ["Pourpre Emeraude", "Prune Roux"], "Aigue-Marine": ["Prune Pourpre", "Roux Emeraude"], "Ambre Doré": ["Ambre", "Doré"],
+    "Ambre Ebene": ["Ambre", "Ebene"], "Ambre Indigo": ["Ambre", "Indigo"], "Ambre Pourpre": ["Ambre", "Pourpre"],
+    "Ambre Orchidée": ["Ambre", "Orchidée"], "Ambre Amande": ["Ambre", "Amande"], "Ambre Roux": ["Ambre", "Roux"],
+    "Ambre Ivoire": ["Ambre", "Ivoire"], "Ambre Turquoise": ["Ambre", "Turquoise"], "Ambre Emeraude": ["Ambre", "Emeraude"],
+    "Ambre Prune": ["Ambre", "Prune"], "Ambre Corail": ["Ambre", "Corail"], "Ambre Azur": ["Ambre", "Azur"],
+    "Ambre Aigue-Marine": ["Ambre", "Aigue-Marine"], "Corail Doré": ["Corail", "Doré"], "Corail Ebene": ["Corail", "Ebene"],
+    "Corail Indigo": ["Corail", "Indigo"], "Corail Pourpre": ["Corail", "Pourpre"], "Corail Orchidée": ["Corail", "Orchidée"],
+    "Corail Amande": ["Corail", "Amande"], "Corail Roux": ["Corail", "Roux"], "Corail Ivoire": ["Corail", "Ivoire"],
+    "Corail Turquoise": ["Corail", "Turquoise"], "Corail Emeraude": ["Corail", "Emeraude"], "Corail Prune": ["Corail", "Prune"],
+    "Corail Azur": ["Corail", "Azur"], "Corail Aigue-Marine": ["Corail", "Aigue-Marine"], "Azur Doré": ["Azur", "Doré"],
+    "Azur Ebene": ["Azur", "Ebene"], "Azur Indigo": ["Azur", "Indigo"], "Azur Pourpre": ["Azur", "Pourpre"],
+    "Azur Orchidée": ["Azur", "Orchidée"], "Azur Amande": ["Azur", "Amande"], "Azur Roux": ["Azur", "Roux"],
+    "Azur Ivoire": ["Azur", "Ivoire"], "Azur Turquoise": ["Azur", "Turquoise"], "Azur Emeraude": ["Azur", "Emeraude"],
+    "Azur Prune": ["Azur", "Prune"], "Azur Aigue-Marine": ["Azur", "Aigue-Marine"], "Aigue-Marine Doré": ["Aigue-Marine", "Doré"],
+    "Aigue-Marine Ebene": ["Aigue-Marine", "Ebene"], "Aigue-Marine Indigo": ["Aigue-Marine", "Indigo"], "Aigue-Marine Pourpre": ["Aigue-Marine", "Pourpre"],
+    "Aigue-Marine Orchidée": ["Aigue-Marine", "Orchidée"], "Aigue-Marine Amande": ["Aigue-Marine", "Amande"], "Aigue-Marine Roux": ["Aigue-Marine", "Roux"],
+    "Aigue-Marine Ivoire": ["Aigue-Marine", "Ivoire"], "Aigue-Marine Turquoise": ["Aigue-Marine", "Turquoise"], "Aigue-Marine Emeraude": ["Aigue-Marine", "Emeraude"],
+    "Aigue-Marine Prune": ["Aigue-Marine", "Prune"]
+};
+
+let especeActuelle = "";
+let dicoActif = {};
+let compteurPures = {};
+
+function choisirEspece(espece) {
+    especeActuelle = espece;
+    if (espece === "Dragodinde") dicoActif = CROISEMENTS_DRAGODINDES;
+    else if (espece === "Volkorne") dicoActif = CROISEMENTS_VOLKORNES;
+    else dicoActif = CROISEMENTS_MULDOS;
+
+    document.getElementById("titre-espece").innerText = "Élevage - " + espece;
+    
+    let select = document.getElementById("select-monture");
+    select.innerHTML = '<option value="">-- Choisir une monture --</option>';
+    Object.keys(dicoActif).sort().forEach(m => {
+        let opt = document.createElement("option");
+        opt.value = m;
+        opt.innerText = m;
+        select.appendChild(opt);
+    });
+
+    document.getElementById("arbre-graphique").innerHTML = '<div style="color: #aaa; padding: 20px;">Sélectionnez une monture et cliquez sur Générer.</div>';
+    document.getElementById("texte-resume").innerText = "En attente de génération...";
+
+    document.getElementById("ecran-choix").classList.add("hidden");
+    document.getElementById("ecran-travail").classList.remove("hidden");
+}
+
+function retourMenu() {
+    document.getElementById("ecran-travail").classList.add("hidden");
+    document.getElementById("ecran-choix").classList.remove("hidden");
+}
+
+// FONCTION RECURSIVE : TRANSMET LA QUANTITÉ EXACTE (qte) À CHAQUE BRANCHE LOCALE
+function construireNoeudArbre(nom, qte = 1) {
+    let badgeHtml = qte > 1 ? `<span class="badge-mult">x${qte}</span>` : "";
+
+    let wrapper = document.createElement("div");
+    wrapper.className = "tree-node-wrapper";
+
+    if (nom in dicoActif) {
+        let [p1, p2] = dicoActif[nom];
+
+        let parentsRow = document.createElement("div");
+        parentsRow.className = "parents-row";
+
+        // ON TRANSMET LA QUANTITÉ qte AUX PARENTS POUR ADAPTER x... LOCALEMENT
+        let leftParentNode = construireNoeudArbre(p1, qte);
+        leftParentNode.classList.add("parent-item", "left-parent");
+
+        let rightParentNode = construireNoeudArbre(p2, qte);
+        rightParentNode.classList.add("parent-item", "right-parent");
+
+        parentsRow.appendChild(leftParentNode);
+        parentsRow.appendChild(rightParentNode);
+
+        let childConnector = document.createElement("div");
+        childConnector.className = "child-connector";
+
+        let card = document.createElement("div");
+        card.className = "mount-card";
+        card.onclick = function() { this.classList.toggle("checked"); };
+        card.innerHTML = `
+            ${badgeHtml}
+            <img src="${getMountImage(nom)}" alt="${nom}">
+            <div class="mount-name">${nom}</div>
+        `;
+
+        childConnector.appendChild(card);
+        wrapper.appendChild(parentsRow);
+        wrapper.appendChild(childConnector);
+    } else {
+        // MONTAGNE PURE
+        let card = document.createElement("div");
+        card.className = "mount-card";
+        card.style.borderColor = "#2ecc71";
+        card.onclick = function() { this.classList.toggle("checked"); };
+        card.innerHTML = `
+            ${badgeHtml}
+            <img src="${getMountImage(nom)}" alt="${nom}">
+            <div class="mount-name">${nom}</div>
+        `;
+        wrapper.appendChild(card);
+    }
+
+    return wrapper;
+}
+
+function genererArbreVisuel() {
+    let cible = document.getElementById("select-monture").value;
+    if (!cible) return;
+
+    compteurPures = {};
+
+    // CALCUL DES TOTALS PURES DE BASE POUR LE RÉSUMÉ EN BAS
+    function trouverRequis(m, qte = 1) {
+        if (m in dicoActif) {
+            let [p1, p2] = dicoActif[m];
+            trouverRequis(p1, qte);
+            trouverRequis(p2, qte);
+        } else {
+            compteurPures[m] = (compteurPures[m] || 0) + qte;
+        }
+    }
+
+    trouverRequis(cible, 1);
+
+    let container = document.getElementById("arbre-graphique");
+    container.innerHTML = "";
+
+    // GÉNÉRATION DE L'ARBRE (LA QUANTITÉ DE DÉPART DE LA CIBLE EST 1)
+    let arbreElement = construireNoeudArbre(cible, 1);
+    container.appendChild(arbreElement);
+
+    // RÉSUMÉ DES PURES
+    let texteResume = "";
+    let total = 0;
+    Object.keys(compteurPures).sort().forEach(race => {
+        let qte = compteurPures[race];
+        texteResume += `
+            <div class="resume-item">
+                <img src="${getMountImage(race)}" alt="${race}">
+                <div><b>${qte}x</b> ${especeActuelle} ${race}</div>
+            </div>`;
+        total += qte;
+    });
+    texteResume += `<div style="margin-top: 8px;"><b>Total captures/achats de base : ${total}</b></div>`;
+    document.getElementById("texte-resume").innerHTML = texteResume;
+}
+</script>
+
+</body>
+</html>
